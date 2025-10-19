@@ -5,6 +5,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
+from dotenv import load_dotenv
+
+
 
 # Local imports
 from app.database import Base, engine
@@ -14,6 +17,12 @@ from app.api.emailer import router as email_router
 from app.api import cohere_client
 from app.api import bulk
 from app.api import chat
+from app.api.embedding_routes import router as embedding_router
+from app.api.summary_routes import router as summary_router
+from app.api import vector 
+from app.api.incoming import router as incoming_router
+
+
 
 # ------------------------------
 # Load environment variables
@@ -52,6 +61,11 @@ app.include_router(email_router, prefix="/api", tags=["Email"])
 app.include_router(bulk.router, prefix="/bulk", tags=["Bulk Messaging"])
 app.include_router(cohere_client.router, prefix="/llm", tags=["LLM"])
 app.include_router(chat.router, prefix="/chat", tags=["Chat"])
+app.include_router(embedding_router, prefix="/api", tags=["Embedding"])
+app.include_router(summary_router, prefix="/api", tags=["Summarization"])
+app.include_router(vector.router, prefix="/api/vector", tags=["AI"])
+app.include_router(incoming_router)
+
 
 # ------------------------------
 # AI Request Body

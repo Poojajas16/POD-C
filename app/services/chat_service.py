@@ -1,44 +1,59 @@
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
-from app.models import Conversation, ChatMessage
-from app.nlp.simple_nlp import analyze_text
+from app.models import Conversation, Message
+
 
 class ChatService:
     def __init__(self, db: Session):
         self.db = db
 
-    def upsert_conversation(self, customer_number: str, window_minutes=30):
-        cutoff = datetime.utcnow() - timedelta(minutes=window_minutes)
-        convo = self.db.query(Conversation)\
-            .filter(
-                Conversation.customer_number == customer_number,
-                Conversation.last_message_at > cutoff
-            ).first()
+    def save_incoming_message(self, from_number: str, text: str):
+        """
+        Save incoming WhatsApp message and link it to an active conversation.
+        Creates a new conversation if the last one was more than 30 mins ago.
+        """
+        # ⏱ Define cutoff time (30 mins ago, using timezone-aware UTC)
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=30)
+
+        # 🔍 Try to find an active conversation for this customer
+        convo = (
+            self.db.query(Conversation)
+            .filter(Conversation.customer_number == from_number)
+            .filter(Conversation.last_message_at >= cutoff)
+            .first()
+        )
+
+        # 🆕 Create a new conversation if none found or expired
         if not convo:
-            convo = Conversation(customer_number=customer_number)
+            convo = Conversation(
+                customer_number=from_number,
+                last_message_at=datetime.now(timezone.utc)
+            )
             self.db.add(convo)
             self.db.commit()
             self.db.refresh(convo)
-        return convo
 
-    def save_incoming(self, from_number: str, text: str):
-        convo = self.upsert_conversation(from_number)
-        nlp = analyze_text(text)
-        msg = ChatMessage(
+        # 💬 Save the incoming message
+        msg = Message(
             conversation_id=convo.id,
-            from_number=from_number,
             text=text,
-            language=nlp["language"],
-            intent=nlp["intent"]
+            sender="user",
+            created_at=datetime.now(timezone.utc)
         )
         self.db.add(msg)
-        convo.last_message_at = datetime.utcnow()
+
+        # 🔄 Update conversation timestamp
+        convo.last_message_at = datetime.now(timezone.utc)
+
+        # 💾 Commit changes
         self.db.commit()
         self.db.refresh(msg)
-        return msg
 
-    def list_conversation(self, convo_id: int, limit=50):
-        return self.db.query(ChatMessage)\
-            .filter(ChatMessage.conversation_id == convo_id)\
-            .order_by(ChatMessage.created_at.desc())\
-            .limit(limit).all()
+        return convo, msg
+
+    # ✅ Compatibility alias for old tests
+    def save_incoming(self, from_number: str, text: str):
+        """Alias for backward compatibility with unit tests."""
+        return self.save_incoming_message(from_number, text)
+
+

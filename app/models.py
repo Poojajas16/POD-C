@@ -2,6 +2,9 @@ from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, JSON
 from sqlalchemy.sql import func
 from datetime import datetime, timezone
 from .database import Base
+from sqlalchemy.orm import relationship
+
+
 
 
 # -------------------------
@@ -11,11 +14,12 @@ class Message(Base):
     __tablename__ = "messages"
 
     id = Column(Integer, primary_key=True, index=True)
-    sender = Column(String(100), nullable=False)
-    receiver = Column(String(100), nullable=False)
-    content = Column(Text, nullable=False)
-    # Use timezone-aware timestamp
-    timestamp = Column(DateTime(timezone=True), server_default=func.now())
+    conversation_id = Column(Integer, ForeignKey("conversations.id"))
+    sender = Column(String)  # 'user' or 'bot'
+    text = Column(String)    # ✅ this must exist!
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    conversation = relationship("Conversation", back_populates="messages")
 
 
 # -------------------------
@@ -55,6 +59,7 @@ class Conversation(Base):
     id = Column(Integer, primary_key=True)
     customer_number = Column(String, index=True)
     last_message_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
 
 
 # -------------------------

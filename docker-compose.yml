@@ -1,30 +1,35 @@
 version: "3.9"
+
 services:
-  db:
-    image: postgres:15
-    container_name: podc-postgres
+  # PostgreSQL with pgvector enabled
+  postgres-pgvector:
+    image: ankane/pgvector:latest
+    container_name: postgres-pgvector
     environment:
       POSTGRES_USER: devuser
       POSTGRES_PASSWORD: devpass
       POSTGRES_DB: podc_dev
     ports:
-      - "5432:5432"
+      - "5433:5432"   # expose on 5433 locally to avoid conflicts
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pgvector_data:/var/lib/postgresql/data
 
+  # FastAPI application
   app:
     build: .
+    container_name: pod-c-app-1
     command: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
     volumes:
-      - .:/app   # <-- Mount the entire project root, not just ./app
+      - .:/app
     env_file:
       - .env
     environment:
       - PYTHONPATH=/app
+      - DATABASE_URL=postgresql+psycopg2://devuser:devpass@postgres-pgvector:5432/podc_dev
     depends_on:
-      - db
+      - postgres-pgvector
     ports:
-      - "8000:8000" 
+      - "8000:8000"
 
 volumes:
-  postgres_data:
+  pgvector_data:

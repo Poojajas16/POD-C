@@ -1,21 +1,27 @@
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
 import os
 
-# Read database URL (already set in docker-compose/.env)
+# ---------------------------
+# Database URL (used by Docker & local)
+# ---------------------------
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://devuser:devpass@db:5432/podc_dev")
 
-# Create SQLAlchemy engine
-engine = create_engine(DATABASE_URL)
+# ---------------------------
+# SQLAlchemy Setup
+# ---------------------------
+Base = declarative_base()  # ✅ define Base first
 
-# Session factory
+engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Base class for models
-Base = declarative_base()
+# ✅ Import models AFTER Base is defined
+# This ensures the models register themselves to this Base
+from app import models
 
-# Dependency for FastAPI
+# ---------------------------
+# FastAPI Dependency
+# ---------------------------
 def get_db():
     db = SessionLocal()
     try:

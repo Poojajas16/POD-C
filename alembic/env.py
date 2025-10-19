@@ -14,4 +14,5 @@ from app.models import Base  # Import SQLAlchemy Base
 # Database URL from .env
 DATABASE_URL = os.getenv("DATABASE_URL")
 from app.models import Base  # your models
+from app.models_vector import MessageEmbedding 
 target_metadata = Base.metadata

@@ -9,6 +9,7 @@ load_dotenv()
 
 # Import your models
 from app.models import Base
+from app.models_vector import MessageEmbedding
 
 # Config
 config = context.config
